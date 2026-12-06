@@ -3,6 +3,8 @@
 A [tosu](https://github.com/tosuapp/tosu)-driven overlay for **osu!lazer on Linux (Omarchy / Hyprland)** that draws
 **above fullscreen osu**, which browser sources and tosu's in-game overlay can't do on Wayland.
 
+![Map card](docs/card.png)
+
 - **Map card** at the top of the screen: background, title, difficulty, star rating, BPM/CS/AR/OD/HP,
   100 / 50 / miss counts, current pp and if-FC pp, and a difficulty graph with hit markers.
 - **PP list** (100% to 95%) at song select, centred between the song list and the leaderboard.

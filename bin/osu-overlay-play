@@ -1,0 +1,11 @@
+#!/bin/bash
+# Show or hide the osu! map card (with graph) while playing.
+#   osu-overlay-play on   -> card stays during play (may cost some tearing/latency)
+#   osu-overlay-play off  -> nothing on screen during play (lowest latency)
+f="$HOME/.config/omarchy/plugins/kr3mil.osu-overlay/OsuOverlay.qml"
+case "${1:-}" in
+  on)  sed -i 's/^\(  property bool showDuringPlay: \).*/\1true/' "$f" ;;
+  off) sed -i 's/^\(  property bool showDuringPlay: \).*/\1false/' "$f" ;;
+  *)   grep -m1 'property bool showDuringPlay' "$f"; exit 0 ;;
+esac
+grep -m1 'property bool showDuringPlay' "$f"

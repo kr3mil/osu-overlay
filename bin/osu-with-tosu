@@ -1,0 +1,15 @@
+#!/bin/bash
+# Start tosu (feeds the song-select PP overlay) if it isn't running, run osu,
+# then stop tosu again if this script was the one that started it.
+started=0
+if ! ss -ltn 2>/dev/null | grep -q '127.0.0.1:24050'; then
+  (cd "${TOSU_DIR:-$HOME/.local/share/tosu}" && setsid nohup ./tosu >/dev/null 2>&1 &)
+  started=1
+fi
+${OSU_BIN:-/usr/bin/osu-lazer} "$@"
+rc=$?
+if [ "$started" = 1 ]; then
+  pid=$(ps -eo pid,args | awk '$2=="./tosu" {print $1}' | head -1)
+  [ -n "$pid" ] && kill "$pid"
+fi
+exit $rc

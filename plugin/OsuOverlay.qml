@@ -57,6 +57,10 @@ Item {
 
   // ---- when to show --------------------------------------------------------
   readonly property bool playing: stateName === "play"
+  // True once a play frame has been seen and until we leave play/result screen.
+  // The result screen keeps showing the last play frame (hits, pp, graph) instead of the SS pp.
+  property bool havePlay: false
+  readonly property bool showPlayLayout: playing || (stateName === "resultScreen" && havePlay)
   // tosu names song select "selectPlay" on stable; match any "select" so lazer's name works too.
   readonly property bool atSongSelect: /select/i.test(stateName)
   readonly property bool showCard: connected && (showDuringPlay || !playing)
@@ -90,6 +94,10 @@ Item {
     var b = d.beatmap
     var s = b.stats
     stateName = text(d.state.name, 40)
+    var inResult = stateName === "resultScreen"
+    if (stateName === "play") havePlay = true
+    else if (!inResult) havePlay = false
+    var frozen = inResult && havePlay   // keep the last play frame on the result screen
     artist = text(b.artist)
     title = text(b.title)
     version = text(b.version)
@@ -115,8 +123,10 @@ Item {
     pp = table
 
     var live = d.play && d.play.pp ? d.play.pp : {}
-    ppNow = num(live.current)
-    ppFc = num(live.fc)
+    if (!frozen) {
+      ppNow = num(live.current)
+      ppFc = num(live.fc)
+    }
     var hits = d.play && d.play.hits ? d.play.hits : {}
     var n100 = Math.round(num(hits["100"]))
     var n50 = Math.round(num(hits["50"]))
@@ -139,10 +149,12 @@ Item {
     } else if (stateName !== "resultScreen" && markers.length) {
       markers = []
     }
-    h100 = n100
-    h50 = n50
-    h0 = n0
-    sbreaks = nsb
+    if (!frozen) {
+      h100 = n100
+      h50 = n50
+      h0 = n0
+      sbreaks = nsb
+    }
 
     var bgPath = d.directPath && d.directPath.beatmapBackground ? String(d.directPath.beatmapBackground) : ""
     var songs = d.folders && d.folders.songs ? String(d.folders.songs) : ""
@@ -156,7 +168,8 @@ Item {
 
     var t = b.time || {}
     mapSeconds = num(t.mp3Length) / 1000
-    progress = num(t.mp3Length) > 0 ? Math.max(0, Math.min(1, num(t.live) / num(t.mp3Length))) : 0
+    if (!frozen)
+      progress = num(t.mp3Length) > 0 ? Math.max(0, Math.min(1, num(t.live) / num(t.mp3Length))) : 0
 
     updateGraph(d.performance && d.performance.graph)
     connected = true
@@ -463,7 +476,7 @@ Item {
 
         Canvas {
           anchors.fill: parent
-          property bool playing: root.playing
+          property bool playing: root.showPlayLayout
           onPlayingChanged: requestPaint()
           onWidthChanged: requestPaint()
           onHeightChanged: requestPaint()
@@ -487,7 +500,7 @@ Item {
         Item {
           anchors { left: parent.left; right: parent.right; top: parent.top }
           height: rightPanel.splitY
-          opacity: root.playing ? 1 : 0
+          opacity: root.showPlayLayout ? 1 : 0
           Behavior on opacity { NumberAnimation { duration: Style.duration(250) } }
           Repeater {
             model: [
@@ -520,8 +533,8 @@ Item {
         Item {
           id: ppRow
           anchors { left: parent.left; right: parent.right }
-          y: root.playing ? rightPanel.splitY : 0
-          height: root.playing ? parent.height - rightPanel.splitY : parent.height
+          y: root.showPlayLayout ? rightPanel.splitY : 0
+          height: root.showPlayLayout ? parent.height - rightPanel.splitY : parent.height
           Behavior on y { NumberAnimation { duration: Style.duration(300); easing.type: Easing.OutCubic } }
           Behavior on height { NumberAnimation { duration: Style.duration(300); easing.type: Easing.OutCubic } }
 
@@ -529,7 +542,7 @@ Item {
             x: parent.width * 0.25 - width / 2
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: root.cPp
-            opacity: root.playing ? 1 : 0
+            opacity: root.showPlayLayout ? 1 : 0
             text: Math.round(root.ppNow) + "pp"
             font.pixelSize: Style.space(17)
           }
@@ -537,18 +550,18 @@ Item {
             x: parent.width * 0.5 - width / 2
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: root.cPp
-            opacity: root.playing ? 1 : 0
+            opacity: root.showPlayLayout ? 1 : 0
             text: "/"
             font.pixelSize: Style.space(17)
           }
           BT {
-            x: (root.playing ? parent.width * 0.75 : parent.width * 0.5) - width / 2
+            x: (root.showPlayLayout ? parent.width * 0.75 : parent.width * 0.5) - width / 2
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: root.cPp
-            scale: root.playing ? 1 : 1.5
+            scale: root.showPlayLayout ? 1 : 1.5
             Behavior on x { NumberAnimation { duration: Style.duration(300); easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: Style.duration(300); easing.type: Easing.OutCubic } }
-            text: Math.round(root.playing ? root.ppFc : (root.pp[100] || 0)) + "pp"
+            text: Math.round(root.showPlayLayout ? root.ppFc : (root.pp[100] || 0)) + "pp"
             font.pixelSize: Style.space(17)
           }
         }
